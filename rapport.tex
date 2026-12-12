@@ -1,0 +1,342 @@
+\documentclass[10pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel}
+\usepackage{amsmath,amssymb}
+\usepackage{geometry}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{float}
+\usepackage{xcolor}
+\usepackage{fancyhdr}
+\usepackage{lastpage}
+\usepackage[hypertexnames=false,hidelinks,breaklinks=true]{hyperref}
+\def\UrlBreaks{\do\/\do-\do_\do.}
+
+\geometry{margin=2.15cm, top=2.1cm, bottom=2.1cm, headheight=14pt}
+\linespread{1.16}
+\setlength{\parskip}{5pt}
+\setlength{\intextsep}{12pt}
+\setlength{\floatsep}{12pt}
+
+\definecolor{esenblue}{HTML}{1E3A8A}
+\definecolor{slateink}{HTML}{0F172A}
+\definecolor{mutedink}{HTML}{475569}
+\definecolor{tablehead}{HTML}{EFF6FF}
+
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{\small\color{mutedink} L3 BI \textbullet\ 2026--2027}
+\rhead{\small\color{mutedink} Mots anglais dans le prot\'eome humain}
+\cfoot{\small\color{mutedink} Page \thepage\ sur \pageref{LastPage}}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0.4pt}
+
+\begin{document}
+
+% =========================================================================
+% PAGE DE GARDE
+% =========================================================================
+\begin{titlepage}
+\thispagestyle{empty}
+\centering
+
+\vspace*{1.5cm}
+
+{\large\color{mutedink} Licence en Business Intelligence (L3 BI)}\\
+{\large\color{esenblue}\textbf{Module : Langage de Programmation \'Evolu\'e (BI)}}\\[2.2cm]
+
+\fboxsep=16pt
+\colorbox{tablehead}{%
+\begin{minipage}{0.9\linewidth}
+\centering
+{\LARGE\color{slateink}\textbf{Mots anglais dans le prot\'eome humain}}
+\end{minipage}
+}\\[2.6cm]
+
+\begin{tabular}{@{}>{\bfseries\color{esenblue}}l p{8.2cm}@{}}
+R\'ealis\'e par : & Aziz Tabakh \\[0.35cm]
+Ann\'ee universitaire : & 2026--2027 \\
+\end{tabular}
+
+\vfill
+\textcolor{esenblue}{\rule{\linewidth}{0.8pt}}\\[0.35cm]
+{\small\color{mutedink} D\'ecembre 2026}
+
+\end{titlepage}
+
+% =========================================================================
+% 1. INTRODUCTION ET OBJECTIFS
+% =========================================================================
+\section{Introduction et objectifs}
+
+R\'esultat principal : $679$ mots anglais sur $2\,964$ apparaissent dans les $20\,588$ prot\'eines humaines ($11\,394\,277$ acides amin\'es). Le mot \texttt{ALL} arrive en t\^ete dans $6\,519$ s\'equences ($31{,}66\%$) avec $9\,556$ occurrences. L'automate d'Aho-Corasick ex\'ecute les deux recherches en $8{,}254\text{ s}$ contre $83{,}434\text{ s}$ pour les boucles na\"ives (gain $10{,}1\times$).
+
+Les $20$ acides amin\'es standards (A, C, D, E, F, G, H, I, K, L, M, N, P, Q, R, S, T, V, W, Y) forment un sous-ensemble de l'alphabet latin. Des mots anglais forment donc des sous-cha\^ines exactes dans les prot\'eines. Le projet code ce comptage dans \texttt{words\_in\_proteome.py} et l'exploration visuelle dans \texttt{gui.py}.
+
+% =========================================================================
+% 2. DONNEES
+% =========================================================================
+\section{Pr\'esentation et pr\'eparation des donn\'ees}
+
+\begin{table}[H]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Fichier & Volume brut & Contenu retenu \\
+\midrule
+\texttt{english-common-words.txt} & $3\,000$ lignes ($25{,}2\text{ Ko}$) & $2\,964$ mots ($\ge 3$ lettres), $M = 19\,147$ caract\`eres \\
+\texttt{human-proteome.fasta} & $220\,598$ lignes ($13{,}7\text{ Mo}$) & $20\,588$ s\'equences, $S = 11\,394\,277$ acides amin\'es \\
+\bottomrule
+\end{tabular}
+\caption{Jeux de donn\'ees charg\'es par le programme.}
+\label{tab:datasets}
+\end{table}
+
+\subsection{Dictionnaire des mots anglais}
+
+\texttt{english-common-words.txt} contient $3\,000$ mots en minuscules (un par ligne). Le filtre garde uniquement les mots de $3$ lettres ou plus et passe tout en majuscules. Cette r\`egle \'ecarte $36$ mots courts (\texttt{A}, \texttt{AD}, \texttt{AH}, \texttt{AM}, \texttt{AS}, \texttt{AT}, \texttt{BE}, \texttt{BY}, \texttt{DO}, \texttt{GO}, etc.) qui g\'en\'ereraient trop de faux positifs. Les $W = 2\,964$ mots retenus mesurent de $3$ \`a $16$ lettres (moyenne $6{,}46$), sur $D = 13$ longueurs distinctes ($3$ \`a $14$, puis $16$).
+
+\subsection{Prot\'eome humain au format FASTA}
+
+\texttt{human-proteome.fasta} provient d'UniProt (r\'ef\'erence \texttt{UP000005640}). Chaque entr\'ee commence par une ligne d'en-t\^ete \texttt{>} suivie de lignes de $60$ lettres :
+\begin{center}
+\small\texttt{>sp|O95139|NDUB6\_HUMAN NADH dehydrogenase [ubiquinone] 1 beta ...}
+\end{center}
+Le code d\'ecoupe l'en-t\^ete sur \texttt{|} et prend le deuxi\`eme champ comme cl\'e (\texttt{O95139}). Les $N = 20\,588$ prot\'eines mesurent entre $2$ et $34\,350$ acides amin\'es (moyenne $553{,}44$).
+
+% =========================================================================
+% 3. IMPLEMENTATION DES FONCTIONNALITES
+% =========================================================================
+\section{Impl\'ementation des fonctionnalit\'es}
+
+\texttt{words\_in\_proteome.py} contient les quatre fonctions demand\'ees, \texttt{aho\_corasick()} et le programme principal en fin de script.
+
+\subsection{Lecture des mots : \texttt{read\_words()}}
+
+Entr\'ee : chemin du fichier texte. Sortie : liste de $2\,964$ cha\^ines en $0{,}0014\text{ s}$.
+\begin{enumerate}
+    \item Ouvrir le fichier avec \texttt{with open(...)}.
+    \item Nettoyer chaque ligne par \texttt{strip()} puis convertir avec \texttt{upper()}.
+    \item Ajouter le mot \`a la liste si sa longueur vaut au moins $3$ caract\`eres.
+\end{enumerate}
+
+\subsection{Lecture des s\'equences : \texttt{read\_sequences()}}
+
+Entr\'ee : fichier FASTA. Sortie : dictionnaire de $20\,588$ prot\'eines en $0{,}1024\text{ s}$.
+\begin{enumerate}
+    \item Ignorer les lignes vides.
+    \item Sur une ligne \texttt{>}, assembler la prot\'eine pr\'ec\'edente par \texttt{"".join()} depuis une liste tampon pour \'eviter de recopier la cha\^ine avec \texttt{+=} \`a chaque ligne.
+    \item Extraire l'identifiant apr\`es le premier \texttt{|} (ou le premier mot apr\`es \texttt{>} en repli) et vider le tampon.
+    \item Ajouter les lignes de s\'equence au tampon, puis enregistrer la derni\`ere prot\'eine en fin de fichier.
+\end{enumerate}
+
+\subsection{Comptage dans le prot\'eome : \texttt{search\_words\_in\_proteome()}}
+
+La fonction prend les mots, les s\'equences et un param\`etre bool\'een optionnel (par d\'efaut \texttt{False}). Elle d\'edoublonne les mots via \texttt{dict.fromkeys()} et renvoie \texttt{\{mot: compteur\}}.
+\begin{itemize}
+    \item Si le param\`etre vaut \texttt{False}, elle compte combien de s\'equences contiennent chaque mot au moins une fois et affiche \texttt{<MOT> found in <N> seq} si le score d\'epasse $0$.
+    \item Si le param\`etre vaut \texttt{True}, elle additionne toutes les occurrences non chevauchantes et affiche \texttt{<MOT> found <N> times}.
+\end{itemize}
+
+\subsection{Mot le plus fr\'equent et pourcentage : \texttt{find\_most\_frequent\_word()}}
+
+La fonction renvoie \texttt{("", 0)} si le dictionnaire est vide. Sinon, elle parcourt ses entr\'ees, garde le premier mot de score maximal, affiche le r\'esultat avec l'unit\'e (\texttt{<mot> found <score> seq} ou \texttt{time}), puis retourne ce couple.
+
+Dans le programme principal, le pourcentage du prot\'eome pour le mot maximal vaut :
+\begin{equation}
+\text{Pourcentage} = \frac{N_{\text{mot}}}{N_{\text{total}}} \times 100,
+\end{equation}
+avec $N_{\text{mot}}$ le nombre de s\'equences contenant ce mot et $N_{\text{total}}$ le total des s\'equences lues, affich\'e avec deux d\'ecimales (\texttt{\{0:.2f\}\%}).
+
+% =========================================================================
+% 4. OPTIMISATION ALGORITHMIQUE
+% =========================================================================
+\section{Optimisation algorithmique}
+
+L'automate d'Aho-Corasick remplace la double boucle na\"ive et ram\`ene l'ex\'ecution compl\`ete de $83{,}434\text{ s}$ \`a $8{,}254\text{ s}$ sur Python 3.14 ($10{,}1\times$ plus rapide).
+
+\subsection{Co\^ut de l'approche na\"ive (83,434 s)}
+
+Tester \texttt{word in seq} ou \texttt{seq.count(word)} dans deux boucles imbriqu\'ees lance $W \times N = 2\,964 \times 20\,588 = 61\,022\,832$ recherches par appel. Python parcourt alors les $S = 11\,394\,277$ acides amin\'es $2\,964$ fois par mode ($\approx 3{,}38 \times 10^{10}$ positions lues par appel). Pour supprimer ces relectures, \texttt{aho\_corasick()} compile les $2\,964$ mots en un seul automate fini.
+
+\subsection{Fonctionnement d'Aho-Corasick}
+
+\texttt{aho\_corasick()} stocke chaque n\oe ud dans une liste sous la forme \texttt{[enfants, echec, sorties]}.
+\begin{enumerate}
+    \item Construction du Trie : ins\'erer les $2\,964$ mots lettre par lettre depuis la racine $0$. L'arbre totalise $9\,026$ n\oe uds. Chaque fin de mot ajoute \texttt{(indice\_mot, longueur\_mot)} \`a sa liste de sorties.
+    \item Liens d'\'echec (BFS) : parcourir le Trie en largeur avec une file. Chaque n\oe ud $u$ re\c{c}oit un lien de repli vers le plus long suffixe propre pr\'esent dans le Trie (sinon $0$), et copie ses sorties par \texttt{extend()}. Lire \texttt{CAT} reconna\^it \texttt{CAT} et \texttt{AT} sur le m\^eme \'etat (figure~\ref{fig:aho}).
+    \item Parcours sans retour arri\`ere : lire chaque lettre de la prot\'eine une fois. Reculer par le lien d'\'echec tant que la transition manque, puis avancer vers l'enfant correspondant (ou $0$).
+    \item Comptage exact : en mode s\'equences (\texttt{False}), un tableau m\'emorise la derni\`ere prot\'eine vue pour ne compter chaque mot qu'une fois par s\'equence. En mode occurrences (\texttt{True}), le compteur augmente au premier passage ou quand le d\'ebut $e - m$ atteint au moins la fin de l'occurrence pr\'ec\'edente (\texttt{"AAAA".count("AAA") == 1}).
+\end{enumerate}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.72\linewidth]{figures/fig_aho_corasick.png}
+    \caption{Automate d'Aho-Corasick sur \{ACT, ALL, AT, CAT\} : ar\^etes du Trie (plein) et liens d'\'echec BFS (pointill\'e).}
+    \label{fig:aho}
+\end{figure}
+
+\subsection{Complexit\'e et temps mesur\'es}
+
+Notations sur le jeu de donn\'ees : $W_0 = 3\,000$ lignes de mots, $W = 2\,964$ mots retenus, $M = 19\,147$ caract\`eres ($m_{\max} = 16$), $F = 220\,598$ lignes FASTA, $N = 20\,588$ s\'equences, $S = 11\,394\,277$ acides amin\'es, $|\Sigma| \le 26$. Le terme $K = 208\,041$ compte les correspondances brutes \'emises par l'automate sur une passe ($208\,025$ occurrences non chevauchantes et $16$ chevauchements filtr\'es), soit moins de $2\%$ de $S$.
+
+Complexit\'e des fonctions de \texttt{words\_in\_proteome.py} :
+\begin{itemize}
+    \item \texttt{read\_words()} : temps $O(W_0 \cdot m_{\max}) = O(W_0)$, espace $O(M)$.
+    \item \texttt{read\_sequences()} : temps $O(F + S)$, espace $O(S + N)$ et $O(L_{\max})$ temporaire pour le tampon.
+    \item \texttt{find\_most\_frequent\_word()} : temps $O(W)$, espace suppl\'ementaire $O(1)$.
+    \item \texttt{search\_words\_in\_proteome()} : $O(W \cdot S)$ na\"if en moyenne ($O(W \cdot S \cdot m_{\max})$ au pire cas), contre $O(M \cdot |\Sigma| + S + K)$ avec Aho-Corasick :
+    \begin{equation}
+    T_{\text{Aho-Corasick}} = O(M \cdot |\Sigma| + S + K).
+    \end{equation}
+    \item Total de \texttt{words\_in\_proteome.py} (lectures + deux recherches + deux maximums) : temps $O(W_0 + F + M \cdot |\Sigma| + S + K)$ domin\'e par $O(S)$, espace $O(M + S + N)$.
+\end{itemize}
+
+Pour \texttt{gui.py}, \texttt{charger\_donnees()} prend $O(W_0 + F + S)$, \texttt{lancer\_analyse()} prend $O(M \cdot |\Sigma| + S + K + R \log R)$ (tri des $R = 679$ mots trouv\'es), \texttt{chercher\_mot()} prend $O(S)$ en moyenne avec \texttt{str.count()} (liste UI born\'ee \`a $300$ lignes), et l'affichage surligne une prot\'eine de longueur $L$ en $O(L)$.
+
+En m\'emoire, \texttt{tracemalloc} mesure $13{,}15\text{ MiB}$ (pic $13{,}29\text{ MiB}$) pour les mots et s\'equences, plus $3{,}19\text{ MiB}$ (pic $3{,}26\text{ MiB}$) pour les $9\,026$ n\oe uds.
+
+\begin{table}[H]
+\centering
+\small
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{@{}lr>{\raggedleft\arraybackslash}p{4.3cm}r@{}}
+\toprule
+Approche (2 appels) & Complexit\'e th\'eorique & Caract\`eres du prot\'eome parcourus / appel & Temps mesur\'e \\
+\midrule
+Boucles imbriqu\'ees (\texttt{in} / \texttt{count}) & $O(W \cdot S)$ & $3{,}38 \times 10^{10}$ & $83{,}434\text{ s}$ \\
+Automate d'Aho-Corasick (retenu) & $O(M \cdot |\Sigma| + S + K)$ & $11\,394\,277$ & $8{,}254\text{ s}$ \\
+\bottomrule
+\end{tabular}
+\caption{Complexit\'e th\'eorique et temps mesur\'es sur Python 3.14 ($W = 2\,964$, $S = 11\,394\,277$, $K = 208\,041$).}
+\label{tab:bench}
+\end{table}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.74\linewidth]{figures/fig_temps.png}
+    \caption{Temps d'ex\'ecution mesur\'es sur les deux appels (mode \texttt{False} puis \texttt{True}).}
+    \label{fig:temps}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.82\linewidth]{figures/fig_complexite.png}
+    \caption{Croissance selon $W$ (gauche) et caract\`eres parcourus par appel (droite, \'echelle logarithmique).}
+    \label{fig:complexite}
+\end{figure}
+
+% =========================================================================
+% 5. INTERFACE GRAPHIQUE TKINTER
+% =========================================================================
+\section{Interface graphique Tkinter}
+
+\texttt{gui.py} utilise les widgets \texttt{tkinter} de base (\texttt{Frame}, \texttt{Label}, \texttt{Entry}, \texttt{Button}, \texttt{Listbox}, \texttt{Scrollbar}, \texttt{Text}, \texttt{filedialog} et \texttt{messagebox}) et garde ses propres fonctions Aho-Corasick pour fonctionner seul. Si les deux fichiers existent au lancement, \texttt{charger\_donnees()} les ouvre directement. Deux boutons basculent entre deux vues :
+\begin{enumerate}
+    \item Vue 1 (R\'esum\'e et Analyse) : charge les fichiers, lance les deux comptages via \emph{Lancer l'analyse compl\`ete}, affiche les r\'eponses globales (\texttt{O95139} et scores de \texttt{ALL}) puis liste les $679$ mots tri\'es. Un double-clic sur un mot ouvre la Vue 2.
+    \item Vue 2 (Recherche Mot et Prot\'eine) : cherche un mot avec \texttt{chercher\_mot()} ou affiche un identifiant avec \texttt{chercher\_proteine\_directe()} (pr\'erempli sur \texttt{O95139}). La \texttt{Listbox} affiche au plus $300$ prot\'eines et le \texttt{Text} surligne en jaune les occurrences non chevauchantes via le tag \texttt{mot\_trouve}.
+\end{enumerate}
+
+\begin{figure}[H]
+    \centering
+    \begin{minipage}[t]{0.485\linewidth}
+        \centering
+        \IfFileExists{vue1.png}{
+            \includegraphics[width=\linewidth]{vue1.png}
+        }{
+            \includegraphics[width=\linewidth]{figures/fig_gui_vue1.png}
+        }
+        \caption{Vue 1 de \texttt{gui.py} : r\'esum\'e et classement des $679$ mots.}
+        \label{fig:gui1}
+    \end{minipage}
+    \hfill
+    \begin{minipage}[t]{0.485\linewidth}
+        \centering
+        \IfFileExists{vue2.png}{
+            \includegraphics[width=\linewidth]{vue2.png}
+        }{
+            \includegraphics[width=\linewidth]{figures/fig_gui_vue2.png}
+        }
+        \caption{Vue 2 de \texttt{gui.py} : recherche par mot et surlignage.}
+        \label{fig:gui2}
+    \end{minipage}
+\end{figure}
+
+% =========================================================================
+% 6. TESTS, RESULTATS ET DISCUSSION
+% =========================================================================
+\section{Tests, r\'esultats et discussion}
+
+\subsection{Tests de validation}
+
+Tous les contr\^oles passent avec $0$ \'ecart sur les $1\,368$ lignes imprim\'ees et les $2\,964$ compteurs entre la double boucle na\"ive et Aho-Corasick.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.21\linewidth} >{\raggedright\arraybackslash}p{0.34\linewidth} >{\raggedright\arraybackslash}p{0.37\linewidth}@{}}
+\toprule
+Test & Entr\'ee & R\'esultat v\'erifi\'e \\
+\midrule
+Filtrage \texttt{read\_words} & \texttt{english-common-words.txt} ($3\,000$ lignes) & $2\,964$ mots gard\'es, $36$ mots $< 3$ lettres exclus \\
+Lecture \texttt{read\_sequences} & \texttt{human-proteome.fasta} ($220\,598$ lignes) & $20\,588$ s\'equences, $11\,394\,277$ acides amin\'es \\
+Prot\'eine \texttt{O95139} & Cl\'e \texttt{"O95139"} & $128$ aa, d\'ebut \texttt{MTGYTPDE...}, contient \texttt{GIVE} ($1$) et \texttt{LET} ($1$) \\
+Chevauchements & \texttt{"AAA"} dans \texttt{"AAAA"}, \texttt{"ABA"} dans \texttt{"ABABA"} & $1$ occurrence chacun, identique \`a \texttt{str.count()} \\
+Parit\'e compl\`ete & $2\,964$ mots sur $20\,588$ s\'equences (2 modes) & $0$ diff\'erence sur $1\,368$ lignes et $2\,964$ cl\'es \\
+\bottomrule
+\end{tabular}
+\caption{Contr\^oles ex\'ecut\'es sur le code final.}
+\label{tab:tests}
+\end{table}
+
+La capture page 2 de l'\'enonc\'e indique \texttt{ACT found in 805 sequences}, mais le fichier FASTA distribu\'e donne \texttt{ACT found in 812 seq} (\texttt{ACCESS} reste \`a $1$ et \texttt{ACID} \`a $38$). Cette diff\'erence vient d'une mise \`a jour du prot\'eome UniProt entre l'\'enonc\'e et le fichier fourni.
+
+\subsection{R\'esultats}
+
+$679$ mots anglais sur $2\,964$ apparaissent dans au moins une s\'equence, entre $3$ et $6$ lettres ($101$ de $3$, $297$ de $4$, $223$ de $5$, $58$ de $6$ comme \texttt{ACCESS}, \texttt{ACTIVE}, \texttt{SIMPLE}). Aucun mot de $7$ lettres ou plus n'appara\^it. Le mot \texttt{ALL} domine les deux classements : $6\,519$ s\'equences sur $20\,588$ ($31{,}66\%$) et $9\,556$ occurrences totales.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{@{}rlrrr@{}}
+\toprule
+Rang & Mot & S\'equences & Pourcentage & Occurrences \\
+\midrule
+1 & \texttt{ALL} & $6\,519$ & $31{,}66\%$ & $9\,556$ \\
+2 & \texttt{SEE} & $4\,470$ & $21{,}71\%$ & $6\,191$ \\
+3 & \texttt{ILL} & $3\,977$ & $19{,}32\%$ & $5\,010$ \\
+4 & \texttt{LEG} & $3\,612$ & $17{,}54\%$ & $4\,671$ \\
+5 & \texttt{SEA} & $3\,409$ & $16{,}56\%$ & $4\,260$ \\
+\bottomrule
+\end{tabular}
+\caption{Cinq mots anglais les plus fr\'equents dans le prot\'eome humain.}
+\label{tab:top5}
+\end{table}
+
+\subsection{Discussion}
+
+Ces correspondances n'ont aucune valeur biologique. Elles r\'esultent du hasard statistique sur $11\,394\,277$ acides amin\'es (moyenne $553{,}44$ lettres par prot\'eine). Dans \texttt{human-proteome.fasta}, les cinq acides amin\'es les plus fr\'equents sont la leucine \texttt{L} ($9{,}97\%$), la s\'erine \texttt{S} ($8{,}34\%$), le glutamate \texttt{E} ($7{,}10\%$), l'alanine \texttt{A} ($7{,}02\%$) et la glycine \texttt{G} ($6{,}58\%$). Quatre des cinq mots de t\^ete (\texttt{ALL}, \texttt{SEE}, \texttt{LEG}, \texttt{SEA}) utilisent uniquement ces cinq r\'esidus ; \texttt{ILL} associe l'isoleucine \texttt{I} ($4{,}33\%$) \`a deux \texttt{L} ($9{,}97\%$). D\`es $6$ lettres, chaque mot d\'etect\'e tombe \`a $9$ s\'equences maximum.
+
+% =========================================================================
+% 7. CONCLUSION
+% =========================================================================
+\section{Conclusion}
+
+Les six fonctionnalit\'es demand\'ees fonctionnent : filtrage des $2\,964$ mots, lecture des $20\,588$ s\'equences FASTA avec contr\^ole de \texttt{O95139}, comptage par s\'equence et par occurrences non chevauchantes, extraction de \texttt{ALL} ($31{,}66\%$, $9\,556$ occurrences) et interface \texttt{tkinter}. L'automate d'Aho-Corasick r\'eduit la complexit\'e de $O(W \cdot S)$ \`a $O(M \cdot |\Sigma| + S + K)$ et le temps d'ex\'ecution de $83{,}434\text{ s}$ \`a $8{,}254\text{ s}$ tout en gardant une sortie identique.
+
+% =========================================================================
+% 8. REFERENCES BIBLIOGRAPHIQUES
+% =========================================================================
+\section{R\'ef\'erences bibliographiques}
+
+\begin{enumerate}
+    \item GeeksforGeeks, \emph{Aho-Corasick Algorithm for Pattern Searching}, \url{https://www.geeksforgeeks.org/dsa/aho-corasick-algorithm-pattern-searching/}.
+    \item CP-Algorithms, \emph{Aho-Corasick algorithm}, \url{https://cp-algorithms.com/string/aho_corasick.html}.
+\end{enumerate}
+
+\end{document}
