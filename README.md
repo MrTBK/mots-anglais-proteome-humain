@@ -10,7 +10,7 @@ This project searches for common English words inside human protein sequences us
 | String-matching algorithms | Aho-Corasick trie and BFS failure links implemented from scratch in `aho_corasick()` |
 | Bioinformatics data parsing | Streaming FASTA sequence assembly (`read_sequences()`) keyed by UniProt accession ID |
 | Complexity optimization | Reduction from `O(W * S)` nested loops to single-pass `O(M * |Sigma| + S + K)` matching |
-| Desktop GUI development | Two-view `tkinter` interface with `Listbox`, `Text` tag highlighting, and `filedialog` |
+| Desktop GUI development | Single-window `tkinter` interface with sidebar controls, scrollable `Text` output, and tag highlighting |
 | Technical documentation | LaTeX report (`rapport.tex`, `rapport.pdf`) and benchmark plots in `figures/` |
 
 ## Installation and usage
@@ -23,13 +23,13 @@ Run the CLI analysis:
 python3 words_in_proteome.py
 ```
 
-Launch the Tkinter desktop application:
+Launch the Tkinter desktop application (run from the folder containing `english-common-words.txt` and `human-proteome.fasta`):
 
 ```bash
 python3 gui.py
 ```
 
-When `english-common-words.txt` and `human-proteome.fasta` sit in the working directory, `gui.py` loads both files on startup.
+Use `Charger les mots` and `Charger les proteines` in the sidebar to load both input files.
 
 ## Dataset and results
 
@@ -72,14 +72,14 @@ Memory usage measured with `tracemalloc` is 13.15 MiB (peak 13.29 MiB) for the l
 
 ## Graphical interface
 
-`gui.py` provides two views switched from the top bar:
+`gui.py` uses a single window split into a header bar (showing loaded word and sequence counts), a left sidebar of controls, and a scrollable `Text` panel (`res`):
 
-1. View 1 (`Vue 1 : resume et analyse`) selects input files, runs the two-mode analysis, prints summary counters including `O95139`, and lists all 679 matched words sorted by sequence count. Double-clicking a row opens that word in View 2.
-2. View 2 (`Vue 2 : rcherche mot et poteine`) searches any word across the loaded sequences, jumps directly to a protein by UniProt ID, and highlights non-overlapping matches inside the `Text` widget.
+1. `Charger les mots` and `Charger les proteines` load `english-common-words.txt` (`2,964` words) and `human-proteome.fasta` (`20,588` sequences), printing the `O95139` verification sequence.
+2. `Mot le plus frequent (sequences)` (`analyse_sequences()`) and `Mot le plus frequent (occurrences)` (`analyse_occurrences()`) run the two Aho-Corasick passes and list all `679` matched words sorted by count.
+3. `Chercher mot` (`chercher_mot()`) reports how many sequences and occurrences match a typed word and lists the first `20` matching protein IDs.
+4. `Afficher sequence` (`afficher_proteine()`) displays a protein by UniProt ID (prefilled with `O95139`) and highlights non-overlapping occurrences of the searched word in yellow via the `mot` tag.
 
-![GUI View 1](figures/fig_gui_vue1.png)
-
-![GUI View 2](figures/fig_gui_vue2.png)
+![Tkinter GUI](figures/fig_gui.png)
 
 ## Project files
 
@@ -96,6 +96,6 @@ Memory usage measured with `tracemalloc` is 13.15 MiB (peak 13.29 MiB) for the l
 ## Limitations
 
 1. `gui.py` embeds its own copy of the file readers and Aho-Corasick functions so launching the GUI does not execute the top-level script in `words_in_proteome.py`.
-2. Full proteome analysis in `gui.py` runs synchronously on the Tkinter event loop, which freezes the window for roughly 8 to 12 seconds during `lancer_analyse()`.
-3. View 2 caps the matching protein `Listbox` at 300 entries to keep Tkinter rendering responsive.
+2. Full proteome analysis in `gui.py` runs synchronously on the Tkinter event loop during `analyse_sequences()` and `analyse_occurrences()`, blocking window interaction for roughly 8 to 12 seconds per pass.
+3. `chercher_mot()` displays the first `20` matching protein IDs in the output box rather than printing all matches (use `Afficher sequence` to open any ID directly).
 4. `co=True` counts non-overlapping occurrences only, matching `str.count()` (`"AAAA".count("AAA") == 1`).
