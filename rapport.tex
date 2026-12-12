@@ -197,7 +197,7 @@ Complexit\'e des fonctions de \texttt{words\_in\_proteome.py} :
     \item Total de \texttt{words\_in\_proteome.py} (lectures + deux recherches + deux maximums) : temps $O(W_0 + F + M \cdot |\Sigma| + S + K)$ domin\'e par $O(S)$, espace $O(M + S + N)$.
 \end{itemize}
 
-Pour \texttt{gui.py}, \texttt{charger\_donnees()} prend $O(W_0 + F + S)$, \texttt{lancer\_analyse()} prend $O(M \cdot |\Sigma| + S + K + R \log R)$ (tri des $R = 679$ mots trouv\'es), \texttt{chercher\_mot()} prend $O(S)$ en moyenne avec \texttt{str.count()} (liste UI born\'ee \`a $300$ lignes), et l'affichage surligne une prot\'eine de longueur $L$ en $O(L)$.
+Pour \texttt{gui.py}, \texttt{charger\_mots()} prend $O(W_0)$ et \texttt{charger\_proteines()} prend $O(F + S)$. Les fonctions \texttt{analyse\_sequences()} et \texttt{analyse\_occurrences()} tournent en $O(M \cdot |\Sigma| + S + K + R \log R)$ (tri des $R = 679$ mots trouv\'es). Enfin, \texttt{chercher\_mot()} scanne en $O(S)$ et \texttt{afficher\_proteine()} surligne une s\'equence de longueur $L$ en $O(L)$.
 
 En m\'emoire, \texttt{tracemalloc} mesure $13{,}15\text{ MiB}$ (pic $13{,}29\text{ MiB}$) pour les mots et s\'equences, plus $3{,}19\text{ MiB}$ (pic $3{,}26\text{ MiB}$) pour les $9\,026$ n\oe uds.
 
@@ -236,35 +236,21 @@ Automate d'Aho-Corasick (retenu) & $O(M \cdot |\Sigma| + S + K)$ & $11\,394\,277
 % =========================================================================
 \section{Interface graphique Tkinter}
 
-\texttt{gui.py} utilise les widgets \texttt{tkinter} de base (\texttt{Frame}, \texttt{Label}, \texttt{Entry}, \texttt{Button}, \texttt{Listbox}, \texttt{Scrollbar}, \texttt{Text}, \texttt{filedialog} et \texttt{messagebox}) et garde ses propres fonctions Aho-Corasick pour fonctionner seul. Si les deux fichiers existent au lancement, \texttt{charger\_donnees()} les ouvre directement. Deux boutons basculent entre deux vues :
+\texttt{gui.py} utilise uniquement des widgets \texttt{tkinter} standard (\texttt{Frame}, \texttt{Label}, \texttt{Entry}, \texttt{Button}, \texttt{Scrollbar} et \texttt{Text}) et embarque ses propres fonctions Aho-Corasick pour tourner sans ex\'ecuter \texttt{words\_in\_proteome.py} au d\'emarrage. La fen\^etre unique (\texttt{main}) s'organise en trois zones : un bandeau sup\'erieur avec le titre et le compteur en direct (\texttt{status\_lbl}), une barre lat\'erale gauche pour les commandes et un panneau droit contenant la zone \texttt{Text} d\'efilante (\texttt{res}).
+
+La barre lat\'erale regroupe quatre blocs :
 \begin{enumerate}
-    \item Vue 1 (R\'esum\'e et Analyse) : charge les fichiers, lance les deux comptages via \emph{Lancer l'analyse compl\`ete}, affiche les r\'eponses globales (\texttt{O95139} et scores de \texttt{ALL}) puis liste les $679$ mots tri\'es. Un double-clic sur un mot ouvre la Vue 2.
-    \item Vue 2 (Recherche Mot et Prot\'eine) : cherche un mot avec \texttt{chercher\_mot()} ou affiche un identifiant avec \texttt{chercher\_proteine\_directe()} (pr\'erempli sur \texttt{O95139}). La \texttt{Listbox} affiche au plus $300$ prot\'eines et le \texttt{Text} surligne en jaune les occurrences non chevauchantes via le tag \texttt{mot\_trouve}.
+    \item Fichiers : \emph{Charger les mots} (\texttt{charger\_mots()}) lit \texttt{english-common-words.txt} ($2\,964$ mots) et \emph{Charger les proteines} (\texttt{charger\_proteines()}) lit \texttt{human-proteome.fasta} ($20\,588$ s\'equences) puis affiche la s\'equence de contr\^ole \texttt{O95139}.
+    \item Analyse du prot\'eome : \emph{Mot le plus frequent (sequences)} (\texttt{analyse\_sequences()}) et \emph{Mot le plus frequent (occurrences)} (\texttt{analyse\_occurrences()}) lancent les deux modes de \texttt{search\_words\_in\_proteome()} et affichent le mot dominant suivi des $679$ mots tri\'es dans \texttt{res}.
+    \item Mot \`a chercher : \texttt{chercher\_mot()} compte les s\'equences contenant le mot saisi, son pourcentage, son nombre total d'occurrences et liste les $20$ premiers identifiants correspondants.
+    \item ID prot\'eine : \texttt{afficher\_proteine()} (pr\'erempli sur \texttt{O95139}) affiche la s\'equence demand\'ee dans \texttt{res} et surligne en jaune les occurrences du dernier mot cherch\'e via le tag \texttt{mot}.
 \end{enumerate}
 
 \begin{figure}[H]
     \centering
-    \begin{minipage}[t]{0.485\linewidth}
-        \centering
-        \IfFileExists{vue1.png}{
-            \includegraphics[width=\linewidth]{vue1.png}
-        }{
-            \includegraphics[width=\linewidth]{figures/fig_gui_vue1.png}
-        }
-        \caption{Vue 1 de \texttt{gui.py} : r\'esum\'e et classement des $679$ mots.}
-        \label{fig:gui1}
-    \end{minipage}
-    \hfill
-    \begin{minipage}[t]{0.485\linewidth}
-        \centering
-        \IfFileExists{vue2.png}{
-            \includegraphics[width=\linewidth]{vue2.png}
-        }{
-            \includegraphics[width=\linewidth]{figures/fig_gui_vue2.png}
-        }
-        \caption{Vue 2 de \texttt{gui.py} : recherche par mot et surlignage.}
-        \label{fig:gui2}
-    \end{minipage}
+    \includegraphics[width=0.86\linewidth]{figures/fig_gui.png}
+    \caption{Interface graphique de \texttt{gui.py} : barre lat\'erale de commandes et affichage surlign\'e de \texttt{O95139}.}
+    \label{fig:gui}
 \end{figure}
 
 % =========================================================================
